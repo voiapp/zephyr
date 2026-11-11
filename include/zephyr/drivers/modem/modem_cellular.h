@@ -52,6 +52,9 @@ extern "C" {
 #define MODEM_CELLULAR_DATA_APN_LEN          (32)
 #define MODEM_CELLULAR_DATA_PDP_ADDR_LEN     (16) /* dotted-decimal IPv4, e.g. "255.255.255.255" */
 #define MODEM_CELLULAR_MAX_APN_CMDS          (2)
+#if defined(CONFIG_MODEM_CELLULAR_QUECTEL_EG800Q_GOLDENEYE_SCRIPT)
+#define MODEM_CELLULAR_MAX_CV_APN_CMDS       (5)
+#endif
 #define MODEM_CELLULAR_APN_BUF_SIZE          (64)
 
 enum modem_cellular_state {
@@ -154,6 +157,21 @@ struct modem_cellular_data {
 	struct modem_chat_script_chat apn_chats[MODEM_CELLULAR_MAX_APN_CMDS];
 	struct modem_chat_script apn_script;
 	char apn_buf[MODEM_CELLULAR_MAX_APN_CMDS][MODEM_CELLULAR_APN_BUF_SIZE];
+
+#if defined(CONFIG_MODEM_CELLULAR_QUECTEL_EG800Q_GOLDENEYE_SCRIPT)
+	/* Runtime switch of PDP context 2 (CV), see modem_cellular_goldeneye_set_cv_apn() */
+	struct k_sem cv_apn_busy;	/* serialises CV context changes and recovery */
+	struct k_sem cv_apn_done;
+	struct k_mutex cv_addr_lock;	/* guards pdp_addr_2 and cv_pdp_prev */
+	int cv_apn_result;
+	bool cv_apn_async;		/* set while a recovery run is active */
+	bool cv_ctx_down;		/* periodic check saw PDP context 2 inactive */
+	char cv_pdp_prev[MODEM_CELLULAR_DATA_PDP_ADDR_LEN];
+	char cv_apn[MODEM_CELLULAR_DATA_APN_LEN];
+	struct modem_chat_script_chat cv_apn_chats[MODEM_CELLULAR_MAX_CV_APN_CMDS];
+	struct modem_chat_script cv_apn_script;
+	char cv_apn_req[MODEM_CELLULAR_MAX_CV_APN_CMDS][MODEM_CELLULAR_APN_BUF_SIZE];
+#endif
 
 	/* PPP */
 	struct modem_ppp *ppp;
